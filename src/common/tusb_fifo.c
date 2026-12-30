@@ -497,14 +497,14 @@ uint16_t tu_fifo_peek_n(tu_fifo_t *f, void *p_buffer, uint16_t n) {
 
 // Read n items from fifo with access mode
 uint16_t tu_fifo_read_n_access_mode(tu_fifo_t *f, void *buffer, uint16_t n, const tu_hwfifo_access_t *access_mode) {
-  ff_lock(f->mutex_rd);
+  if ( (SCB->ICSR & SCB_ICSR_VECTACTIVE_Msk) == 0 ) ff_lock(f->mutex_rd);
 
   // Peek the data: f->rd_idx might get modified in case of an overflow so we can not use a local variable
   const uint16_t wr_idx = f->wr_idx;
   n         = tu_fifo_peek_n_access_mode(f, buffer, n, wr_idx, f->rd_idx, access_mode);
   f->rd_idx = advance_index(f->depth, f->rd_idx, n);
 
-  ff_unlock(f->mutex_rd);
+  if ( (SCB->ICSR & SCB_ICSR_VECTACTIVE_Msk) == 0 ) ff_unlock(f->mutex_rd);
   return n;
 }
 
@@ -515,7 +515,7 @@ uint16_t tu_fifo_write_n_access_mode(tu_fifo_t *f, const void *data, uint16_t n,
     return 0;
   }
 
-  ff_lock(f->mutex_wr);
+  if ( (SCB->ICSR & SCB_ICSR_VECTACTIVE_Msk) == 0 ) ff_lock(f->mutex_wr);
 
   uint16_t wr_idx = f->wr_idx;
   uint16_t rd_idx = f->rd_idx;
@@ -569,7 +569,7 @@ uint16_t tu_fifo_write_n_access_mode(tu_fifo_t *f, const void *data, uint16_t n,
     TU_LOG(TU_FIFO_DBG, "\tnew_wr = %u\r\n", f->wr_idx);
   }
 
-  ff_unlock(f->mutex_wr);
+  if ( (SCB->ICSR & SCB_ICSR_VECTACTIVE_Msk) == 0 ) ff_unlock(f->mutex_wr);
 
   return n;
 }
